@@ -552,3 +552,259 @@ establecidas para el proyecto integrador.
 ## Repositorio
 
 https://github.com/Carlos110900/campusfix
+
+
+# CampusFix - Entregable 3
+## Casos de prueba de la Feature 3
+
+### Feature seleccionada
+
+Actualizar el estado de una incidencia.
+
+Endpoint:
+PATCH /api/incidents/:id/status
+
+Objetivo:
+Verificar que las incidencias cambien de estado
+siguiendo las reglas de negocio y los permisos
+de los usuarios.
+
+---
+
+## CP-01: Actualización correcta
+
+Tipo: Happy Path
+
+Precondiciones:
+- Existe una incidencia en estado pendiente.
+- El usuario tiene rol administrador.
+
+Entrada:
+- Estado solicitado: en_proceso.
+
+Pasos:
+1. Autenticar al administrador.
+2. Seleccionar una incidencia pendiente.
+3. Solicitar el cambio a en_proceso.
+4. Consultar el resultado.
+
+Resultado esperado:
+- HTTP 200.
+- El estado cambia a en_proceso.
+- La modificación se guarda correctamente.
+
+Resultado obtenido:
+Pendiente de ejecutar con Jest.
+
+---
+
+## CP-02: Reportante sin permisos
+
+Tipo: Error Case
+
+Precondiciones:
+- Existe una incidencia.
+- El usuario tiene rol reportante.
+
+Entrada:
+- Solicitud para cambiar el estado.
+
+Pasos:
+1. Autenticar al reportante.
+2. Seleccionar una incidencia.
+3. Intentar modificar su estado.
+
+Resultado esperado:
+- HTTP 403.
+- El estado original no cambia.
+
+Resultado obtenido:
+Pendiente de ejecutar con Jest.
+
+---
+
+## CP-03: Transición prohibida
+
+Tipo: Error Case
+
+Precondiciones:
+- Existe una incidencia en estado pendiente.
+- El usuario tiene rol administrador.
+
+Entrada:
+- Estado solicitado: resuelta.
+
+Pasos:
+1. Autenticar al administrador.
+2. Seleccionar una incidencia pendiente.
+3. Intentar cambiarla directamente a resuelta.
+
+Resultado esperado:
+- HTTP 409.
+- La transición se rechaza.
+- La incidencia continúa pendiente.
+
+Resultado obtenido:
+Pendiente de ejecutar con Jest.
+
+---
+
+## CP-04: Incidencia sin técnico asignado
+
+Tipo: Edge Case
+
+Precondiciones:
+- Existe una incidencia en estado pendiente.
+- El campo assignedTo está vacío.
+- El usuario tiene rol mantenimiento.
+
+Entrada:
+- Estado solicitado: en_proceso.
+
+Pasos:
+1. Autenticar al técnico.
+2. Seleccionar una incidencia sin asignación.
+3. Intentar modificar su estado.
+
+Resultado esperado:
+- HTTP 403.
+- El técnico no obtiene autorización.
+- La incidencia permanece pendiente.
+
+Resultado obtenido:
+Pendiente de ejecutar con Jest.
+
+---
+
+## CP-05: Incidencia en estado final
+
+Tipo: Edge Case
+
+Precondiciones:
+- Existe una incidencia en estado resuelta.
+- El usuario tiene rol administrador.
+
+Entrada:
+- Estado solicitado: en_proceso.
+
+Pasos:
+1. Autenticar al administrador.
+2. Seleccionar una incidencia resuelta.
+3. Intentar cambiarla a en_proceso.
+
+Resultado esperado:
+- HTTP 409.
+- La incidencia conserva el estado resuelta.
+
+Resultado obtenido:
+Pendiente de ejecutar con Jest.
+
+---
+
+## Reglas de negocio
+
+Transiciones permitidas:
+
+- pendiente -> en_proceso
+- en_proceso -> resuelta
+
+Estado final:
+
+- resuelta
+
+Permisos:
+
+- Administrador: puede modificar cualquier incidencia.
+- Mantenimiento: solo incidencias asignadas.
+- Reportante: no puede modificar estados.
+
+## Estado de las pruebas
+
+Casos diseñados: 5
+Pruebas Jest implementadas: 0
+Pruebas Jest ejecutadas: 0
+
+Los resultados obtenidos se documentarán
+después de ejecutar las pruebas automatizadas.
+
+
+## Entregable 3 - Consolidación funcional y testing
+
+### Estado del proyecto
+
+Las seis funcionalidades principales se encuentran
+implementadas y sus flujos principales fueron
+verificados mediante pruebas de regresión.
+
+### Feature seleccionada para testing
+
+Feature 3: Actualización de estado de incidencias.
+
+Se seleccionó por sus reglas de negocio,
+permisos de usuario y transiciones de estado.
+
+### Ejecutar pruebas automatizadas
+
+npm test
+
+Las pruebas se encuentran en:
+
+src/tests/incident-status.test.ts
+
+Se utiliza Jest con ts-jest y datos simulados
+para evitar modificar la base de datos real.
+
+### Resultados de Jest
+
+| ID | Tipo | Escenario | Resultado |
+|---|---|---|---|
+| CP-01 | Happy Path | Transición permitida | PASS |
+| CP-02 | Error Case | Reportante sin permisos | PASS |
+| CP-03 | Error Case | Transición prohibida | PASS |
+| CP-04 | Edge Case | Técnico no asignado | PASS |
+| CP-05 | Edge Case | Incidencia resuelta | PASS |
+
+Pruebas aprobadas: 5 de 5.
+Pruebas fallidas: 0.
+
+### Pruebas de regresión
+
+| Feature | Operación verificada | Resultado |
+|---|---|---|
+| 1 | Registrar incidencia | Correcto |
+| 2 | Consultar incidencias | Correcto |
+| 3 | Actualizar y validar estados | Correcto |
+| 4 | Iniciar sesión | Correcto |
+| 5 | Asignar responsable | Correcto |
+| 6 | Registrar y consultar comentarios | Correcto |
+
+Se verificaron las operaciones mediante PowerShell
+con el servidor y MongoDB en funcionamiento.
+
+### Errores encontrados y correcciones
+
+- Pruebas Jest anidadas incorrectamente:
+  se separaron los bloques de prueba.
+- Advertencia TS151002:
+  se agregó isolatedModules al tsconfig.json.
+- Vulnerabilidades de dependencias:
+  se ejecutó npm audit fix y se verificaron
+  nuevamente la compilación y los tests.
+
+### Validación técnica
+
+- npm run build: correcto.
+- npm test: 5 pruebas aprobadas.
+- npm audit --omit=dev: 0 vulnerabilidades.
+
+### Estado de avance
+
+Las seis funcionalidades centrales están
+implementadas y sus flujos principales funcionan.
+
+El proyecto se encuentra en una etapa de
+consolidación funcional cercana al 90%.
+
+Quedan pendientes las actividades de cierre,
+validación final, documentación y demostración
+del producto correspondientes al Entregable 4.
