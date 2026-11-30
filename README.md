@@ -1,322 +1,98 @@
-
 # CampusFix
 
-## Sistema de Gestión de Incidencias Universitarias
+API REST para la gestión y el seguimiento de incidencias de mantenimiento universitario.
 
-CampusFix es una API REST desarrollada con Node.js,
-Express, TypeScript y MongoDB.
+## Descripción
 
-Su objetivo es registrar, consultar y dar seguimiento
-a las incidencias de mantenimiento dentro de una
-universidad.
+CampusFix centraliza los reportes de problemas en las instalaciones de una universidad, como fallas eléctricas, problemas de plomería, limpieza y mobiliario. Permite registrar incidencias, consultar su estado, asignar responsables y mantener un seguimiento mediante comentarios.
 
-## Objetivo
+El producto es un backend independiente. No requiere una interfaz gráfica: las operaciones se realizan mediante solicitudes HTTP y respuestas JSON.
 
-Centralizar los reportes de problemas en las
-instalaciones universitarias y permitir su seguimiento
-mediante usuarios, responsables, estados y comentarios.
+## Funcionalidades
 
-## Tecnologías utilizadas
+| Feature | Descripción |
+|---|---|
+| 1. Registro de incidencias | Crear reportes con título, descripción, ubicación, categoría y prioridad. |
+| 2. Consulta de incidencias | Consultar los reportes y filtrarlos por estado. |
+| 3. Actualización de estados | Controlar el avance de una incidencia mediante transiciones autorizadas. |
+| 4. Autenticación | Registrar usuarios, verificar credenciales e iniciar sesión con JWT. |
+| 5. Asignación de responsables | Permitir que un administrador asigne incidencias a personal de mantenimiento. |
+| 6. Comentarios | Registrar y consultar comentarios asociados a una incidencia y su autor. |
 
-- Node.js
-- Express
-- TypeScript
-- MongoDB
-- Mongoose
-- Docker
-- bcryptjs
-- JSON Web Token (JWT)
-- PowerShell
-- MongoDB Compass
+## Tecnologías
+
+- Node.js y Express: servidor y API REST.
+- TypeScript: lenguaje del backend.
+- MongoDB y Mongoose: persistencia y modelos de datos.
+- Docker: ejecución local de MongoDB 7.
+- bcryptjs: hash y verificación de contraseñas.
+- JSON Web Token (JWT): autenticación.
+- Jest y ts-jest: pruebas automatizadas.
+- PowerShell y MongoDB Compass: pruebas manuales y consulta de datos.
 
 ## Arquitectura
 
-El backend utiliza una arquitectura por capas:
+CampusFix utiliza una arquitectura por capas para separar las responsabilidades del backend.
 
-- Routes: Definen los endpoints.
-- Middleware: Verifica autenticación y permisos.
-- Controllers: Validan las solicitudes HTTP.
-- Services: Contienen la lógica del negocio.
-- Models: Gestionan los datos con Mongoose.
-- MongoDB: Almacena la información.
-
-## Funcionalidades implementadas
-
-### Feature 1: Registrar incidencias
-
-Permite registrar problemas de mantenimiento.
-
-Método: POST
-
-Endpoint: /api/incidents
-
-Requiere autenticación JWT.
-
-Ejemplo de solicitud:
-
-```json
-{
-  "title": "Lampara dañada",
-  "description": "La lampara del salon 101 no enciende.",
-  "location": "Edificio A, salon 101",
-  "category": "electricidad",
-  "priority": "media"
-}
+```text
+Cliente / PowerShell
+        |
+        v
+Rutas de Express
+        |
+        v
+Middleware (autenticación y permisos, cuando aplica)
+        |
+        v
+Controladores (validación y respuesta HTTP)
+        |
+        v
+Servicios (reglas de negocio)
+        |
+        v
+Modelos Mongoose
+        |
+        v
+MongoDB
 ```
 
-La incidencia se crea con estado `pendiente`.
+La respuesta JSON se devuelve al cliente a través del controlador. Las rutas públicas de autenticación y salud no requieren JWT.
 
-Respuestas principales:
+### Estructura del repositorio
 
-- 201: Incidencia registrada.
-- 400: Datos inválidos.
-- 401: Token ausente o inválido.
-- 500: Error interno.
-
-### Feature 2: Consultar incidencias
-
-Permite consultar incidencias y filtrarlas por estado.
-
-Método: GET
-
-Endpoints:
-
-- /api/incidents
-- /api/incidents?status=pendiente
-- /api/incidents?status=en_proceso
-- /api/incidents?status=resuelta
-
-Requiere autenticación JWT.
-
-Respuestas principales:
-
-- 200: Consulta correcta.
-- 400: Filtro inválido.
-- 401: Sin autenticación.
-- 500: Error interno.
-
-### Feature 3: Actualizar estado
-
-Permite modificar el estado de una incidencia.
-
-Método: PATCH
-
-Endpoint: /api/incidents/:id/status
-
-Requiere autenticación JWT y permisos.
-
-Ejemplo:
-
-```json
-{
-  "status": "en_proceso"
-}
+```text
+campusfix/
+├── docs/
+│   └── ADMIN_INICIAL.md
+├── src/
+│   ├── config/          # Conexión a MongoDB
+│   ├── controllers/     # Validación y respuestas HTTP
+│   ├── middleware/      # Autenticación y autorización
+│   ├── models/          # Esquemas Mongoose
+│   ├── routes/          # Endpoints
+│   ├── services/        # Lógica de negocio
+│   ├── tests/
+│   │   └── incident-status.test.ts
+│   ├── app.ts           # Configuración de Express
+│   └── server.ts        # Inicio del servidor
+├── .env.example
+├── .gitignore
+├── jest.config.cjs
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+└── README.md
 ```
 
-Transiciones permitidas:
-
-- pendiente -> en_proceso
-- en_proceso -> resuelta
-- resuelta -> estado final
-
-No se permite regresar a estados anteriores
-ni saltar directamente de pendiente a resuelta.
-
-Permisos:
-
-- Administrador: Puede modificar cualquier incidencia.
-- Mantenimiento: Solo incidencias asignadas.
-- Reportante: No puede modificar estados.
-
-La actualización comprueba el estado anterior
-para evitar cambios conflictivos.
-
-Respuestas principales:
-
-- 200: Estado actualizado.
-- 400: Datos inválidos.
-- 401: Sin autenticación.
-- 403: Sin permisos.
-- 404: Incidencia inexistente.
-- 409: Transición no permitida o conflicto.
-- 500: Error interno.
-
-### Feature 4: Registro e inicio de sesión
-
-Permite registrar usuarios e iniciar sesión.
-
-#### Registro
-
-Método: POST
-
-Endpoint: /api/auth/register
-
-Ejemplo:
-
-```json
-{
-  "name": "Usuario Ejemplo",
-  "email": "usuario@ejemplo.com",
-  "password": "ContraseñaDeEjemplo123!"
-}
-```
-
-Los usuarios nuevos reciben automáticamente
-el rol `reportante`.
-
-Las contraseñas se almacenan mediante hash
-con bcrypt.
-
-Respuestas principales:
-
-- 201: Registro correcto.
-- 400: Datos inválidos.
-- 409: Correo duplicado.
-- 500: Error interno.
-
-#### Inicio de sesión
-
-Método: POST
-
-Endpoint: /api/auth/login
-
-Ejemplo:
-
-```json
-{
-  "email": "usuario@ejemplo.com",
-  "password": "ContraseñaDeEjemplo123!"
-}
-```
-
-Si las credenciales son correctas, el servidor
-devuelve un token JWT válido durante 2 horas.
-
-Respuestas principales:
-
-- 200: Inicio de sesión correcto.
-- 400: Datos incompletos.
-- 401: Credenciales incorrectas.
-- 500: Error interno.
-
-### Feature 5: Asignación de incidencias
-
-Permite que un administrador asigne incidencias
-a usuarios de mantenimiento.
-
-Método: PATCH
-
-Endpoint: /api/incidents/:id/assign
-
-Requiere un token JWT de administrador.
-
-Ejemplo de solicitud:
-
-```json
-{
-  "userId": "ID_DEL_TECNICO"
-}
-```
-
-El usuario asignado debe tener rol `mantenimiento`.
-
-El identificador se guarda en el campo `assignedTo`
-de la incidencia.
-
-Respuestas principales:
-
-- 200: Asignación correcta.
-- 400: Datos inválidos o usuario sin rol adecuado.
-- 401: Sin autenticación.
-- 403: No es administrador.
-- 404: Incidencia o usuario inexistente.
-- 500: Error interno.
-
-### Feature 6: Comentarios de seguimiento
-
-Permite registrar y consultar comentarios
-relacionados con las incidencias.
-
-Ambas operaciones requieren autenticación JWT.
-
-#### Agregar comentario
-
-Método: POST
-
-Endpoint: /api/incidents/:id/comments
-
-Ejemplo:
-
-```json
-{
-  "text": "Se reviso el equipo y necesita mantenimiento."
-}
-```
-
-El comentario debe tener entre 3 y 500 caracteres.
-
-El autor se identifica automáticamente mediante
-el usuario autenticado.
-
-Respuestas principales:
-
-- 201: Comentario registrado.
-- 400: Datos inválidos.
-- 401: Sin autenticación.
-- 404: Incidencia inexistente.
-- 500: Error interno.
-
-#### Consultar comentarios
-
-Método: GET
-
-Endpoint: /api/incidents/:id/comments
-
-Devuelve los comentarios de una incidencia,
-ordenados del más antiguo al más reciente.
-
-También muestra el nombre y rol de cada autor.
-
-Respuestas principales:
-
-- 200: Consulta correcta.
-- 400: ID inválido.
-- 401: Sin autenticación.
-- 404: Incidencia inexistente.
-- 500: Error interno.
-
-## Roles y permisos
-
-CampusFix utiliza tres roles:
-
-- reportante
-- mantenimiento
-- administrador
-
-| Operación | Reportante | Mantenimiento | Administrador |
-|---|---|---|---|
-| Registrar incidencia | Sí | Sí | Sí |
-| Consultar incidencias | Sí | Sí | Sí |
-| Asignar responsable | No | No | Sí |
-| Cambiar estado | No | Solo asignadas | Sí |
-| Agregar comentario | Sí | Sí | Sí |
-| Consultar comentarios | Sí | Sí | Sí |
-
-Las incidencias y comentarios son visibles
-para usuarios autenticados.
-
-El backend comprueba los permisos mediante
-middlewares y consultas a MongoDB.
-
-## Requisitos
-
-- Node.js y npm
-- Docker Desktop
-- Git
-- Visual Studio Code (recomendado)
-- MongoDB Compass (opcional)
-
-## Instalación
+## Instalación y ejecución
+
+### Requisitos
+
+- Node.js y npm (entorno de validación: Node.js 24).
+- Docker Desktop en ejecución.
+- Git.
+- PowerShell para los ejemplos de este documento.
+- Visual Studio Code y MongoDB Compass (opcionales).
 
 ### 1. Clonar el repositorio
 
@@ -325,85 +101,74 @@ git clone https://github.com/Carlos110900/campusfix.git
 cd campusfix
 ```
 
-### 2. Instalar dependencias
-
-En PowerShell:
+### 2. Instalar las dependencias
 
 ```powershell
 npm.cmd ci
 ```
 
-### 3. Configurar variables de entorno
+También se puede utilizar `npm.cmd install`. El comando `ci` instala las versiones registradas en `package-lock.json`.
 
-Crear `.env` a partir de `.env.example`:
+### 3. Configurar las variables de entorno
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Configuración local:
+Editar el archivo `.env`:
 
 ```env
 PORT=3000
 MONGO_URI=mongodb://127.0.0.1:27019/campusfix
-JWT_SECRET=REEMPLAZAR_CON_CLAVE_PRIVADA
+JWT_SECRET=REEMPLAZAR_CON_UNA_CLAVE_PRIVADA
 ```
 
-Reemplazar `JWT_SECRET` por una clave secreta
-aleatoria y privada.
-
-No publicar `.env` en GitHub.
+Sustituir `JWT_SECRET` por una clave aleatoria y privada. No subir `.env` al repositorio. Si se utiliza otra base de datos o puerto, ajustar los comandos de los ejemplos según corresponda.
 
 ### 4. Iniciar MongoDB
 
-Primero, abrir Docker Desktop.
-
-Si el contenedor no existe:
+Si el contenedor todavía no existe:
 
 ```powershell
 docker run -d --name campusfix-mongo -p 127.0.0.1:27019:27017 -v campusfix-mongo-data:/data/db mongo:7
 ```
 
-Si el contenedor ya existe:
+Si ya existe:
 
 ```powershell
 docker start campusfix-mongo
 ```
 
-Para verificar:
+Verificar que esté activo:
 
 ```powershell
 docker ps
 ```
 
-### 5. Ejecutar CampusFix
+### 5. Compilar y ejecutar la aplicación
 
-Modo desarrollo:
+Modo desarrollo (reinicio automático):
 
 ```powershell
 npm.cmd run dev
 ```
 
-Compilar TypeScript:
+O ejecutar la versión compilada:
 
 ```powershell
 npm.cmd run build
-```
-
-Ejecutar versión compilada:
-
-```powershell
 npm.cmd start
 ```
 
-El servidor utiliza el puerto 3000
-de manera predeterminada.
+Mantener abierta la terminal del servidor. No es necesario ejecutar ambas modalidades al mismo tiempo.
 
-## Verificar funcionamiento
+### 6. Comprobar el servidor
 
-Con el servidor funcionando, abrir:
+Desde una segunda terminal:
 
-http://localhost:3000/api/health
+```powershell
+Invoke-RestMethod -Uri "http://localhost:3000/api/health" -Method GET
+```
 
 Respuesta esperada:
 
@@ -415,396 +180,377 @@ Respuesta esperada:
 }
 ```
 
-## Ejemplo de autenticación con PowerShell
+## API REST
 
-### Iniciar sesión
+URL base local: `http://localhost:3000`.
 
-```powershell
-$body = @{
-    email = "usuario@ejemplo.com"
-    password = "CONTRASEÑA_DEL_USUARIO"
-} | ConvertTo-Json
+Las solicitudes con cuerpo utilizan `Content-Type: application/json`. Las rutas protegidas requieren el encabezado `Authorization: Bearer <TOKEN_JWT>`.
 
-$login = Invoke-RestMethod `
-    -Uri "http://localhost:3000/api/auth/login" `
-    -Method POST `
-    -ContentType "application/json" `
-    -Body $body
+| Método | Endpoint | Acceso | Éxito HTTP |
+|---|---|---|---|
+| GET | `/` | Público | 200 |
+| GET | `/api/health` | Público | 200 |
+| POST | `/api/auth/register` | Público | 201 |
+| POST | `/api/auth/login` | Público | 200 |
+| POST | `/api/incidents` | Autenticado | 201 |
+| GET | `/api/incidents` | Autenticado | 200 |
+| PATCH | `/api/incidents/:id/status` | Administrador o técnico asignado | 200 |
+| PATCH | `/api/incidents/:id/assign` | Administrador | 200 |
+| POST | `/api/incidents/:id/comments` | Autenticado | 201 |
+| GET | `/api/incidents/:id/comments` | Autenticado | 200 |
 
-$token = $login.token
+### Registro e inicio de sesión
+
+`POST /api/auth/register`
+
+```json
+{
+  "name": "Usuario Ejemplo",
+  "email": "usuario@ejemplo.com",
+  "password": "SUSTITUIR_POR_PASSWORD_DE_PRUEBA"
+}
 ```
 
-Usar credenciales de una cuenta registrada.
+El nombre debe tener al menos 2 caracteres, el correo debe tener un formato válido y la contraseña debe tener entre 8 y 72 caracteres según la validación de la aplicación. Las cuentas nuevas reciben el rol `reportante`. Un correo duplicado devuelve HTTP 409.
 
-### Consultar incidencias con JWT
+`POST /api/auth/login`
 
-```powershell
-Invoke-RestMethod `
-    -Uri "http://localhost:3000/api/incidents" `
-    -Method GET `
-    -Headers @{ Authorization = "Bearer $token" }
+```json
+{
+  "email": "usuario@ejemplo.com",
+  "password": "SUSTITUIR_POR_PASSWORD_DE_PRUEBA"
+}
 ```
 
-El token debe enviarse mediante el encabezado:
+Devuelve los datos públicos del usuario y un JWT válido durante dos horas. Las credenciales incorrectas producen HTTP 401.
 
-Authorization: Bearer TOKEN_JWT
+### Registro de incidencias
 
-## Administrador inicial
+`POST /api/incidents`
 
-Los usuarios registrados públicamente reciben
-el rol `reportante`.
+```json
+{
+  "title": "Lámpara dañada",
+  "description": "La lámpara del salón 101 no enciende.",
+  "location": "Edificio A, salón 101",
+  "category": "electricidad",
+  "priority": "media"
+}
+```
 
-Para configurar el primer administrador
-en una instalación local, consultar:
+Validaciones:
 
-[Configuración del administrador inicial](docs/ADMIN_INICIAL.md)
+- `title`: entre 3 y 100 caracteres.
+- `description`: mínimo 10 caracteres.
+- `location`: obligatorio y no vacío.
+- `category`: `electricidad`, `plomeria`, `limpieza`, `mobiliario` u `otro`.
+- `priority`: `baja`, `media` o `alta`.
 
-El procedimiento requiere acceso controlado
-a la base de datos.
+El estado inicial es `pendiente` y `assignedTo` comienza en `null`.
 
-No permite elegir el rol administrador
-durante el registro público.
+### Consulta de incidencias
 
-## Base de datos
+`GET /api/incidents`
 
-Base de datos: `campusfix`
+Se puede filtrar por estado con el parámetro opcional `status`:
 
-Colecciones utilizadas:
+```text
+/api/incidents?status=pendiente
+/api/incidents?status=en_proceso
+/api/incidents?status=resuelta
+```
 
-- incidents: Incidencias y responsables.
-- users: Usuarios, contraseñas con hash y roles.
-- comments: Comentarios de seguimiento.
+Devuelve `count` y `data`, con las incidencias ordenadas de la más reciente a la más antigua.
 
-Cada comentario está relacionado con
-una incidencia y un usuario.
+### Actualización de estado
 
-## Seguridad
+`PATCH /api/incidents/:id/status`
 
-- Las contraseñas se almacenan con bcrypt.
-- Se utilizan tokens JWT.
-- Las rutas de incidencias requieren autenticación.
-- Solo administradores pueden asignar responsables.
-- Los técnicos solo pueden cambiar estados
-  de incidencias asignadas.
-- Se validan las transiciones entre estados.
-- Se comprueba el estado anterior durante
-  la actualización en MongoDB.
-- No se deben publicar contraseñas ni tokens.
-- El archivo `.env` debe permanecer fuera de Git.
+```json
+{
+  "status": "en_proceso"
+}
+```
 
-El entorno actual utiliza MongoDB local.
-Para producción se requiere configurar
-autenticación de MongoDB, permisos y
-restricciones de acceso adicionales.
+El identificador `:id` corresponde al `_id` de la incidencia. Solo se permiten las transiciones definidas en las reglas de negocio. Los cambios prohibidos y los conflictos de estado devuelven HTTP 409.
 
-## Pruebas realizadas
+### Asignación de responsables
 
-Se utilizaron PowerShell y MongoDB Compass.
+`PATCH /api/incidents/:id/assign`
 
-Resultados principales:
+```json
+{
+  "userId": "ID_DEL_TECNICO"
+}
+```
 
-| Prueba | Resultado |
-|---|---|
-| Registrar incidencia sin JWT | HTTP 401 |
-| Registrar incidencia con JWT | HTTP 201 |
-| Reportante cambia estado | HTTP 403 |
-| Administrador cambia estado permitido | HTTP 200 |
-| Transición no permitida | HTTP 409 |
-| Técnico asignado cambia estado | HTTP 200 |
-| Técnico no asignado cambia estado | HTTP 403 |
-| Asignación administrativa | HTTP 200 |
-| Crear comentario | HTTP 201 |
-| Consultar comentarios | HTTP 200 |
-| Consultar comentarios sin JWT | HTTP 401 |
-| Comentario inválido | HTTP 400 |
+Sustituir el valor por el identificador de una cuenta existente con rol `mantenimiento`. La operación requiere un administrador y guarda la referencia en `assignedTo`.
 
-Se verificó la persistencia de incidencias,
-usuarios, asignaciones y comentarios en MongoDB.
+### Comentarios de seguimiento
 
-## Estado del proyecto
+`POST /api/incidents/:id/comments`
 
-### Entregable 1
+```json
+{
+  "text": "Se revisó el equipo y se corrigió la falla."
+}
+```
 
-Se desarrollaron tres funcionalidades:
+El texto debe tener entre 3 y 500 caracteres después de quitar los espacios de los extremos. El autor se obtiene del usuario autenticado.
 
-1. Registrar incidencias.
-2. Consultar incidencias.
-3. Actualizar estados.
+`GET /api/incidents/:id/comments`
 
-### Entregable 2
+Devuelve `count` y `data`, con los comentarios ordenados del más antiguo al más reciente. Se incluyen el nombre y el rol del autor.
 
-Se incorporaron tres funcionalidades nuevas:
+## Roles y permisos
 
-4. Registro e inicio de sesión.
-5. Asignación de incidencias.
-6. Comentarios de seguimiento.
+| Operación | Reportante | Mantenimiento | Administrador |
+|---|---|---|---|
+| Registrar incidencias | Sí | Sí | Sí |
+| Consultar incidencias | Sí | Sí | Sí |
+| Cambiar estado | No | Solo asignadas | Sí |
+| Asignar responsables | No | No | Sí |
+| Agregar comentarios | Sí | Sí | Sí |
+| Consultar comentarios | Sí | Sí | Sí |
 
-También se realizaron correcciones de
-autenticación, permisos y transiciones de estado.
+Las incidencias y los comentarios son visibles para todos los usuarios autenticados; no se limita la consulta a los reportes propios.
 
-El proyecto corresponde a una versión
-incremental de desarrollo.
+### Configuración inicial del administrador
 
-El porcentaje de avance total se determinará
-según el alcance y las funcionalidades
-establecidas para el proyecto integrador.
+El registro público crea únicamente usuarios con rol `reportante`. Para configurar el primer administrador, seguir [docs/ADMIN_INICIAL.md](docs/ADMIN_INICIAL.md). El procedimiento requiere acceso autorizado a MongoDB y solo debe realizarse en un entorno controlado.
 
-## Repositorio
+### Configuración del personal de mantenimiento
 
-https://github.com/Carlos110900/campusfix
-
-
-# CampusFix - Entregable 3
-## Casos de prueba de la Feature 3
-
-### Feature seleccionada
-
-Actualizar el estado de una incidencia.
-
-Endpoint:
-PATCH /api/incidents/:id/status
-
-Objetivo:
-Verificar que las incidencias cambien de estado
-siguiendo las reglas de negocio y los permisos
-de los usuarios.
-
----
-
-## CP-01: Actualización correcta
-
-Tipo: Happy Path
-
-Precondiciones:
-- Existe una incidencia en estado pendiente.
-- El usuario tiene rol administrador.
-
-Entrada:
-- Estado solicitado: en_proceso.
-
-Pasos:
-1. Autenticar al administrador.
-2. Seleccionar una incidencia pendiente.
-3. Solicitar el cambio a en_proceso.
-4. Consultar el resultado.
-
-Resultado esperado:
-- HTTP 200.
-- El estado cambia a en_proceso.
-- La modificación se guarda correctamente.
-
-Resultado obtenido:
-Pendiente de ejecutar con Jest.
-
----
-
-## CP-02: Reportante sin permisos
-
-Tipo: Error Case
-
-Precondiciones:
-- Existe una incidencia.
-- El usuario tiene rol reportante.
-
-Entrada:
-- Solicitud para cambiar el estado.
-
-Pasos:
-1. Autenticar al reportante.
-2. Seleccionar una incidencia.
-3. Intentar modificar su estado.
-
-Resultado esperado:
-- HTTP 403.
-- El estado original no cambia.
-
-Resultado obtenido:
-Pendiente de ejecutar con Jest.
-
----
-
-## CP-03: Transición prohibida
-
-Tipo: Error Case
-
-Precondiciones:
-- Existe una incidencia en estado pendiente.
-- El usuario tiene rol administrador.
-
-Entrada:
-- Estado solicitado: resuelta.
-
-Pasos:
-1. Autenticar al administrador.
-2. Seleccionar una incidencia pendiente.
-3. Intentar cambiarla directamente a resuelta.
-
-Resultado esperado:
-- HTTP 409.
-- La transición se rechaza.
-- La incidencia continúa pendiente.
-
-Resultado obtenido:
-Pendiente de ejecutar con Jest.
-
----
-
-## CP-04: Incidencia sin técnico asignado
-
-Tipo: Edge Case
-
-Precondiciones:
-- Existe una incidencia en estado pendiente.
-- El campo assignedTo está vacío.
-- El usuario tiene rol mantenimiento.
-
-Entrada:
-- Estado solicitado: en_proceso.
-
-Pasos:
-1. Autenticar al técnico.
-2. Seleccionar una incidencia sin asignación.
-3. Intentar modificar su estado.
-
-Resultado esperado:
-- HTTP 403.
-- El técnico no obtiene autorización.
-- La incidencia permanece pendiente.
-
-Resultado obtenido:
-Pendiente de ejecutar con Jest.
-
----
-
-## CP-05: Incidencia en estado final
-
-Tipo: Edge Case
-
-Precondiciones:
-- Existe una incidencia en estado resuelta.
-- El usuario tiene rol administrador.
-
-Entrada:
-- Estado solicitado: en_proceso.
-
-Pasos:
-1. Autenticar al administrador.
-2. Seleccionar una incidencia resuelta.
-3. Intentar cambiarla a en_proceso.
-
-Resultado esperado:
-- HTTP 409.
-- La incidencia conserva el estado resuelta.
-
-Resultado obtenido:
-Pendiente de ejecutar con Jest.
-
----
+1. Registrar una cuenta por medio de `/api/auth/register`.
+2. Abrir la base de datos correspondiente a la variable `MONGO_URI` (por defecto, `campusfix`):
+
+```powershell
+docker exec -it campusfix-mongo mongosh campusfix
+```
+
+3. Una persona autorizada puede asignar el rol al usuario registrado:
+
+```javascript
+db.users.updateOne(
+  { email: "CORREO_DEL_TECNICO", role: "reportante" },
+  { $set: { role: "mantenimiento" } }
+)
+```
+
+Sustituir el correo de ejemplo por el correo real registrado. Verificar el resultado sin mostrar contraseñas:
+
+```javascript
+db.users.find(
+  { role: "mantenimiento" },
+  { name: 1, email: 1, role: 1 }
+).toArray()
+```
+
+Escribir `exit` para salir de MongoDB. Este procedimiento es de administración local; no existe una ruta pública para elevar privilegios.
 
 ## Reglas de negocio
 
-Transiciones permitidas:
+### Ciclo de vida de una incidencia
 
-- pendiente -> en_proceso
-- en_proceso -> resuelta
+```text
+pendiente --> en_proceso --> resuelta
+```
 
-Estado final:
+- No se permite saltar directamente de `pendiente` a `resuelta`, regresar a un estado anterior ni cambiar una incidencia resuelta.
+- El administrador puede modificar cualquier incidencia; el técnico solo puede modificar una incidencia asignada a su usuario.
+- La actualización del estado compara el estado anterior con el documento almacenado para detectar conflictos cuando otra solicitud lo modifica primero.
+- Solo un administrador puede asignar responsables, y el responsable debe pertenecer al rol `mantenimiento`.
+- Los comentarios conservan su relación con la incidencia y el autor autenticado.
 
-- resuelta
+## Base de datos
 
-Permisos:
+Base de datos predeterminada: `campusfix`.
 
-- Administrador: puede modificar cualquier incidencia.
-- Mantenimiento: solo incidencias asignadas.
-- Reportante: no puede modificar estados.
+| Colección | Campos principales |
+|---|---|
+| `users` | `name`, `email`, `password` (hash), `role`, fechas |
+| `incidents` | `title`, `description`, `location`, `category`, `priority`, `status`, `assignedTo`, fechas |
+| `comments` | `incidentId`, `userId`, `text`, fechas |
 
-## Estado de las pruebas
+`assignedTo` referencia a un usuario. `incidentId` y `userId` relacionan cada comentario con una incidencia y su autor.
 
-Casos diseñados: 5
-Pruebas Jest implementadas: 0
-Pruebas Jest ejecutadas: 0
+## Manejo de errores
 
-Los resultados obtenidos se documentarán
-después de ejecutar las pruebas automatizadas.
+| HTTP | Significado |
+|---|---|
+| 200 | Consulta, inicio de sesión o modificación exitosa. |
+| 201 | Recurso creado. |
+| 400 | Datos, estados, filtros o identificadores inválidos. |
+| 401 | Credenciales incorrectas o autenticación ausente, inválida o vencida. |
+| 403 | Usuario autenticado sin autorización para la operación. |
+| 404 | Incidencia o usuario requerido inexistente. |
+| 409 | Correo duplicado, transición prohibida o conflicto de estado. |
+| 500 | Error interno del servidor. |
 
+Los controladores y middlewares devuelven mensajes JSON para los errores que gestionan.
 
-## Entregable 3 - Consolidación funcional y testing
+## Ejemplo de uso con PowerShell
 
-### Estado del proyecto
+Con el servidor y MongoDB activos, ejecutar las solicitudes en una segunda terminal. Los siguientes comandos utilizan una cuenta registrada; para las operaciones administrativas usar una cuenta configurada como administrador.
 
-Las seis funcionalidades principales se encuentran
-implementadas y sus flujos principales fueron
-verificados mediante pruebas de regresión.
+### 1. Registrar una cuenta local de prueba
 
-### Feature seleccionada para testing
+```powershell
+$base = "http://localhost:3000"
+$credencial = Get-Credential -Message "Correo y contraseña de la cuenta de prueba"
 
-Feature 3: Actualización de estado de incidencias.
+$body = @{
+    name = "Usuario Ejemplo"
+    email = $credencial.UserName
+    password = $credencial.GetNetworkCredential().Password
+} | ConvertTo-Json
 
-Se seleccionó por sus reglas de negocio,
-permisos de usuario y transiciones de estado.
+Invoke-RestMethod -Uri "$base/api/auth/register" `
+    -Method POST -ContentType "application/json" -Body $body
+```
 
-### Ejecutar pruebas automatizadas
+Si la cuenta ya existe, omitir el registro. En ese caso, definir `$base` como en el ejemplo y obtener las credenciales de la cuenta existente con `Get-Credential`.
 
-npm test
+### 2. Iniciar sesión
 
-Las pruebas se encuentran en:
+```powershell
+$body = @{
+    email = $credencial.UserName
+    password = $credencial.GetNetworkCredential().Password
+} | ConvertTo-Json
 
-src/tests/incident-status.test.ts
+$login = Invoke-RestMethod -Uri "$base/api/auth/login" `
+    -Method POST -ContentType "application/json" -Body $body
 
-Se utiliza Jest con ts-jest y datos simulados
-para evitar modificar la base de datos real.
+$token = $login.token
+$headers = @{ Authorization = "Bearer $token" }
+$login.user
+```
 
-### Resultados de Jest
+No imprimir ni compartir el token.
 
-| ID | Tipo | Escenario | Resultado |
-|---|---|---|---|
-| CP-01 | Happy Path | Transición permitida | PASS |
-| CP-02 | Error Case | Reportante sin permisos | PASS |
-| CP-03 | Error Case | Transición prohibida | PASS |
-| CP-04 | Edge Case | Técnico no asignado | PASS |
-| CP-05 | Edge Case | Incidencia resuelta | PASS |
+### 3. Crear una incidencia
 
-Pruebas aprobadas: 5 de 5.
-Pruebas fallidas: 0.
+```powershell
+$body = @{
+    title = "Lámpara dañada"
+    description = "La lámpara del salón 101 no enciende."
+    location = "Edificio A"
+    category = "electricidad"
+    priority = "media"
+} | ConvertTo-Json
 
-### Pruebas de regresión
+$incidencia = Invoke-RestMethod -Uri "$base/api/incidents" `
+    -Method POST -Headers $headers `
+    -ContentType "application/json" -Body $body
 
-| Feature | Operación verificada | Resultado |
-|---|---|---|
-| 1 | Registrar incidencia | Correcto |
-| 2 | Consultar incidencias | Correcto |
-| 3 | Actualizar y validar estados | Correcto |
-| 4 | Iniciar sesión | Correcto |
-| 5 | Asignar responsable | Correcto |
-| 6 | Registrar y consultar comentarios | Correcto |
+$idIncidencia = $incidencia.data._id
+$incidencia | ConvertTo-Json -Depth 5
+```
 
-Se verificaron las operaciones mediante PowerShell
-con el servidor y MongoDB en funcionamiento.
+### 4. Consultar incidencias
 
-### Errores encontrados y correcciones
+```powershell
+Invoke-RestMethod -Uri "$base/api/incidents?status=pendiente" `
+    -Method GET -Headers $headers | ConvertTo-Json -Depth 5
+```
 
-- Pruebas Jest anidadas incorrectamente:
-  se separaron los bloques de prueba.
-- Advertencia TS151002:
-  se agregó isolatedModules al tsconfig.json.
-- Vulnerabilidades de dependencias:
-  se ejecutó npm audit fix y se verificaron
-  nuevamente la compilación y los tests.
+### 5. Asignar un responsable y actualizar el estado
 
-### Validación técnica
+Iniciar sesión como administrador siguiendo el paso 2 con sus credenciales y conservar `$idIncidencia` de la incidencia creada. Obtener el identificador del técnico desde la consulta de mantenimiento indicada anteriormente.
 
-- npm run build: correcto.
-- npm test: 5 pruebas aprobadas.
-- npm audit --omit=dev: 0 vulnerabilidades.
+```powershell
+$idTecnico = "ID_DEL_TECNICO"
 
-### Estado de avance
+$body = @{ userId = $idTecnico } | ConvertTo-Json
+Invoke-RestMethod -Uri "$base/api/incidents/$idIncidencia/assign" `
+    -Method PATCH -Headers $headers `
+    -ContentType "application/json" -Body $body
 
-Las seis funcionalidades centrales están
-implementadas y sus flujos principales funcionan.
+$body = @{ status = "en_proceso" } | ConvertTo-Json
+Invoke-RestMethod -Uri "$base/api/incidents/$idIncidencia/status" `
+    -Method PATCH -Headers $headers `
+    -ContentType "application/json" -Body $body
+```
 
-El proyecto se encuentra en una etapa de
-consolidación funcional cercana al 90%.
+Para resolverla, iniciar sesión como el técnico asignado y ejecutar la misma solicitud de estado utilizando `resuelta` en el cuerpo. También puede resolverla el administrador.
 
-Quedan pendientes las actividades de cierre,
-validación final, documentación y demostración
-del producto correspondientes al Entregable 4.
+### 6. Registrar y consultar comentarios
+
+```powershell
+$body = @{ text = "La incidencia fue atendida." } | ConvertTo-Json
+
+Invoke-RestMethod -Uri "$base/api/incidents/$idIncidencia/comments" `
+    -Method POST -Headers $headers `
+    -ContentType "application/json" -Body $body
+
+Invoke-RestMethod -Uri "$base/api/incidents/$idIncidencia/comments" `
+    -Method GET -Headers $headers | ConvertTo-Json -Depth 5
+```
+
+## Pruebas automatizadas
+
+Ejecutar desde la raíz del proyecto:
+
+```powershell
+npm.cmd test
+```
+
+El archivo `src/tests/incident-status.test.ts` contiene cinco pruebas Jest sobre la Feature 3 (actualización de estados). Se seleccionó por sus reglas de transición, autorización y actualización condicional.
+
+Las pruebas simulan las consultas de Mongoose y, cuando corresponde, las solicitudes y respuestas de Express. No requieren iniciar MongoDB ni modifican datos reales. Los escenarios completos de la API se verifican por separado mediante solicitudes HTTP.
+
+### Casos de prueba
+
+| ID y tipo | Precondición | Entrada y pasos | Resultado esperado en API | Resultado obtenido en Jest |
+|---|---|---|---|---|
+| CP-01 — Happy Path: actualización permitida | Incidencia pendiente; administrador autorizado | Solicitar `en_proceso` | HTTP 200 y estado actualizado | PASS: el servicio devuelve `en_proceso` y utiliza el filtro de estado anterior. |
+| CP-02 — Error Case: reportante sin permisos | Incidencia existente; reportante autenticado | Solicitar cambio de estado | HTTP 403; no continúa la actualización | PASS: middleware responde 403 y no llama a `next()`. |
+| CP-03 — Error Case: salto prohibido | Incidencia pendiente; administrador autorizado | Solicitar `resuelta` | HTTP 409; conserva `pendiente` | PASS: controlador responde 409 y no llama a la actualización de Mongoose. |
+| CP-04 — Edge Case: técnico sin asignación | Incidencia pendiente con `assignedTo: null`; técnico autenticado | Solicitar `en_proceso` | HTTP 403; no continúa la actualización | PASS: middleware responde 403 y no llama a `next()`. |
+| CP-05 — Edge Case: estado final | Incidencia resuelta; administrador autorizado | Solicitar `en_proceso` | HTTP 409; conserva `resuelta` | PASS: controlador responde 409 y no llama a la actualización de Mongoose. |
+
+Resultado verificado: 1 suite aprobada, 5 pruebas aprobadas y 0 fallidas. CP-01 verifica el servicio aislado, no una respuesta HTTP ni una escritura real en MongoDB.
+
+## Validación funcional y reproducibilidad
+
+Se comprobó el proyecto desde una clonación independiente, instalando sus dependencias, compilando TypeScript, ejecutando Jest e iniciando el servidor compilado. Para evitar afectar los datos originales, se utilizó `PORT=3001` y la base de datos `campusfix_validacion` en el entorno local.
+
+| Operación | Resultado verificado |
+|---|---|
+| Compilación (`npm run build`) | Correcta |
+| Suite Jest (`npm test`) | 5/5 PASS |
+| Endpoint de salud | OK |
+| Registro e inicio de sesión | Correctos; registro con rol inicial de reportante |
+| Registro de incidencias | Estado inicial pendiente |
+| Consulta y filtrado | Recuperación de la incidencia resuelta |
+| Permisos | Reportante rechazado con HTTP 403 |
+| Administrador inicial | Cuenta configurada desde una base independiente |
+| Asignación | Responsable de mantenimiento guardado |
+| Transiciones | Administrador inicia atención y técnico asignado resuelve |
+| Comentarios | Técnico registra comentario y reportante lo consulta |
+| Persistencia | Usuario e incidencia comprobados en MongoDB; comentarios recuperados mediante la API |
+
+Durante la regresión también se verificó el rechazo de transiciones prohibidas con HTTP 409. Tras actualizar dependencias se repitieron la compilación y las pruebas automatizadas. La auditoría de producción en ese momento reportó cero vulnerabilidades conocidas (`npm audit --omit=dev`); este resultado puede cambiar con nuevas alertas de seguridad.
+
+## Seguridad y alcance
+
+- Contraseñas almacenadas mediante hash bcrypt.
+- JWT con expiración de dos horas y permisos comprobados contra la base de datos.
+- Archivo `.env` excluido de Git; `.env.example` contiene únicamente valores de ejemplo.
+- Inicialización de roles reservada a personas autorizadas con acceso a MongoDB.
+- La configuración documentada corresponde a un entorno local de desarrollo. Para producción se requiere habilitar autenticación en MongoDB, restringir accesos y CORS, gestionar secretos y aplicar medidas adicionales de seguridad.
+
+El alcance funcional de CampusFix comprende las seis funcionalidades centrales descritas. La versión se ha validado localmente; no se documenta un despliegue público porque no se ha realizado.
+
+## Mejoras futuras
+
+- Interfaz web para los usuarios.
+- Fotografías adjuntas y notificaciones de seguimiento.
+- Historial de cambios de incidencias.
+- Ampliación de pruebas automatizadas e integración con una base de datos de pruebas.
+- Despliegue en un entorno de producción con configuración de seguridad adecuada.
+
+## Repositorio
+
+[CampusFix en GitHub](https://github.com/Carlos110900/campusfix)
